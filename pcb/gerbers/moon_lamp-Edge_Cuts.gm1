@@ -1,0 +1,23 @@
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.8*%
+%TF.CreationDate,2026-11-30T16:17:57-08:00*%
+%TF.ProjectId,moon_lamp,6d6f6f6e-5f6c-4616-9d70-2e6b69636164,rev?*%
+%TF.SameCoordinates,Original*%
+%TF.FileFunction,Profile,NP*%
+%FSLAX46Y46*%
+G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
+G04 Created by KiCad (PCBNEW 10.0.8) date 2026-11-30 16:17:57*
+%MOMM*%
+%LPD*%
+G01*
+G04 APERTURE LIST*
+%TA.AperFunction,Profile*%
+%ADD10C,0.100000*%
+%TD*%
+G04 APERTURE END LIST*
+D10*
+X100000000Y-100000000D02*
+X144500000Y-100000000D01*
+X144500000Y-148400000D01*
+X100000000Y-148400000D01*
+X100000000Y-100000000D01*
+M02*

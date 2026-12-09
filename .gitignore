@@ -1,0 +1,23 @@
+# Build output
+.pio/
+
+# Editor state (machine-specific paths)
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+
+# WiFi password and API key - never commit. See src/lamp_v2/secrets.example.h.
+src/lamp_v2/secrets.h
+
+# Vendored copies of libraries (~100 MB). lamp_v2 pulls the same versions from
+# the PlatformIO registry; the other test environments still use these locally.
+libraries/
+
+# Older code kept locally only - it contains WiFi credentials and an API key.
+archive/
+old/
+src/lamp/
+
+# KiCad backups and local state
+pcb/*-backups/
+pcb/*.kicad_prl
+pcb/fp-info-cache

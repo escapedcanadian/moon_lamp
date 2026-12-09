@@ -1,0 +1,472 @@
+{
+  "format": 1,
+  "about": "New and full moons for the moon phase lamp. Times are UTC. Each moon's colour shows while it waxes and on the full moon; names with no colour show as white.",
+  "colours": {
+    "Wolf": "#C8D6FF",
+    "Snow": "#DCE8FF",
+    "Worm": "#D2A078",
+    "Pink": "#FF96AA",
+    "Flower": "#FFAAD2",
+    "Strawberry": "#FF786E",
+    "Buck": "#EBB478",
+    "Sturgeon": "#DCBE8C",
+    "Corn": "#FFC85A",
+    "Harvest": "#FFA550",
+    "Hunter's": "#FF8C3C",
+    "Beaver": "#D2B496",
+    "Cold": "#BED2FF",
+    "Blue": "#96BEFF"
+  },
+  "events": [
+    {
+      "phase": "Full",
+      "name": "Wolf",
+      "zodiac": "Cancer",
+      "utc": "2026-01-03 10:03"
+    },
+    {
+      "phase": "New",
+      "name": "Snow",
+      "zodiac": "Capricorn",
+      "utc": "2026-01-18 19:52"
+    },
+    {
+      "phase": "Full",
+      "name": "Snow",
+      "zodiac": "Leo",
+      "utc": "2026-02-01 22:09"
+    },
+    {
+      "phase": "New",
+      "name": "Worm",
+      "zodiac": "Aquarius",
+      "utc": "2026-02-17 12:01"
+    },
+    {
+      "phase": "Full",
+      "name": "Worm",
+      "zodiac": "Virgo",
+      "utc": "2026-03-03 11:38"
+    },
+    {
+      "phase": "New",
+      "name": "Pink",
+      "zodiac": "Pisces",
+      "utc": "2026-03-19 01:24"
+    },
+    {
+      "phase": "Full",
+      "name": "Pink",
+      "zodiac": "Libra",
+      "utc": "2026-04-02 02:12"
+    },
+    {
+      "phase": "New",
+      "name": "Flower",
+      "zodiac": "Aries",
+      "utc": "2026-04-17 11:52"
+    },
+    {
+      "phase": "Full",
+      "name": "Flower",
+      "zodiac": "Scorpio",
+      "utc": "2026-05-01 17:23"
+    },
+    {
+      "phase": "New",
+      "name": "Blue",
+      "zodiac": "Taurus",
+      "utc": "2026-05-16 20:01"
+    },
+    {
+      "phase": "Full",
+      "name": "Blue",
+      "zodiac": "Sagittarius",
+      "utc": "2026-05-31 08:45"
+    },
+    {
+      "phase": "New",
+      "name": "Strawberry",
+      "zodiac": "Gemini",
+      "utc": "2026-06-15 02:54"
+    },
+    {
+      "phase": "Full",
+      "name": "Strawberry",
+      "zodiac": "Capricorn",
+      "utc": "2026-06-29 23:57"
+    },
+    {
+      "phase": "New",
+      "name": "Buck",
+      "zodiac": "Cancer",
+      "utc": "2026-07-14 09:44"
+    },
+    {
+      "phase": "Full",
+      "name": "Buck",
+      "zodiac": "Aquarius",
+      "utc": "2026-07-29 14:36"
+    },
+    {
+      "phase": "New",
+      "name": "Sturgeon",
+      "zodiac": "Leo",
+      "utc": "2026-08-12 17:37"
+    },
+    {
+      "phase": "Full",
+      "name": "Sturgeon",
+      "zodiac": "Pisces",
+      "utc": "2026-08-28 04:19"
+    },
+    {
+      "phase": "New",
+      "name": "Harvest",
+      "zodiac": "Virgo",
+      "utc": "2026-09-11 03:27"
+    },
+    {
+      "phase": "Full",
+      "name": "Harvest",
+      "zodiac": "Aries",
+      "utc": "2026-09-26 16:49"
+    },
+    {
+      "phase": "New",
+      "name": "Hunter's",
+      "zodiac": "Libra",
+      "utc": "2026-10-10 15:50"
+    },
+    {
+      "phase": "Full",
+      "name": "Hunter's",
+      "zodiac": "Taurus",
+      "utc": "2026-10-26 04:12"
+    },
+    {
+      "phase": "New",
+      "name": "Beaver",
+      "zodiac": "Scorpio",
+      "utc": "2026-11-09 07:02"
+    },
+    {
+      "phase": "Full",
+      "name": "Beaver",
+      "zodiac": "Gemini",
+      "utc": "2026-11-24 14:54"
+    },
+    {
+      "phase": "New",
+      "name": "Cold",
+      "zodiac": "Sagittarius",
+      "utc": "2026-12-09 00:52"
+    },
+    {
+      "phase": "Full",
+      "name": "Cold",
+      "zodiac": "Cancer",
+      "utc": "2026-12-24 01:28"
+    },
+    {
+      "phase": "New",
+      "name": "Wolf",
+      "zodiac": "Capricorn",
+      "utc": "2027-01-07 20:24"
+    },
+    {
+      "phase": "Full",
+      "name": "Wolf",
+      "zodiac": "Leo",
+      "utc": "2027-01-22 12:17"
+    },
+    {
+      "phase": "New",
+      "name": "Snow",
+      "zodiac": "Aquarius",
+      "utc": "2027-02-06 15:56"
+    },
+    {
+      "phase": "Full",
+      "name": "Snow",
+      "zodiac": "Virgo",
+      "utc": "2027-02-20 23:24"
+    },
+    {
+      "phase": "New",
+      "name": "Worm",
+      "zodiac": "Pisces",
+      "utc": "2027-03-08 09:30"
+    },
+    {
+      "phase": "Full",
+      "name": "Worm",
+      "zodiac": "Libra",
+      "utc": "2027-03-22 10:44"
+    },
+    {
+      "phase": "New",
+      "name": "Pink",
+      "zodiac": "Aries",
+      "utc": "2027-04-06 23:51"
+    },
+    {
+      "phase": "Full",
+      "name": "Pink",
+      "zodiac": "Scorpio",
+      "utc": "2027-04-20 22:27"
+    },
+    {
+      "phase": "New",
+      "name": "Flower",
+      "zodiac": "Taurus",
+      "utc": "2027-05-06 10:59"
+    },
+    {
+      "phase": "Full",
+      "name": "Flower",
+      "zodiac": "Scorpio",
+      "utc": "2027-05-20 10:59"
+    },
+    {
+      "phase": "New",
+      "name": "Strawberry",
+      "zodiac": "Gemini",
+      "utc": "2027-06-04 19:40"
+    },
+    {
+      "phase": "Full",
+      "name": "Strawberry",
+      "zodiac": "Sagittarius",
+      "utc": "2027-06-19 00:44"
+    },
+    {
+      "phase": "New",
+      "name": "Buck",
+      "zodiac": "Cancer",
+      "utc": "2027-07-04 03:02"
+    },
+    {
+      "phase": "Full",
+      "name": "Buck",
+      "zodiac": "Capricorn",
+      "utc": "2027-07-18 15:45"
+    },
+    {
+      "phase": "New",
+      "name": "Sturgeon",
+      "zodiac": "Leo",
+      "utc": "2027-08-02 10:05"
+    },
+    {
+      "phase": "Full",
+      "name": "Sturgeon",
+      "zodiac": "Aquarius",
+      "utc": "2027-08-17 07:29"
+    },
+    {
+      "phase": "New",
+      "name": "Harvest",
+      "zodiac": "Virgo",
+      "utc": "2027-08-31 17:41"
+    },
+    {
+      "phase": "Full",
+      "name": "Harvest",
+      "zodiac": "Pisces",
+      "utc": "2027-09-15 23:04"
+    },
+    {
+      "phase": "New",
+      "name": "Hunter's",
+      "zodiac": "Libra",
+      "utc": "2027-09-30 02:36"
+    },
+    {
+      "phase": "Full",
+      "name": "Hunter's",
+      "zodiac": "Aries",
+      "utc": "2027-10-15 13:47"
+    },
+    {
+      "phase": "New",
+      "name": "Beaver",
+      "zodiac": "Scorpio",
+      "utc": "2027-10-29 13:37"
+    },
+    {
+      "phase": "Full",
+      "name": "Beaver",
+      "zodiac": "Taurus",
+      "utc": "2027-11-14 03:26"
+    },
+    {
+      "phase": "New",
+      "name": "Cold",
+      "zodiac": "Sagittarius",
+      "utc": "2027-11-28 03:24"
+    },
+    {
+      "phase": "Full",
+      "name": "Cold",
+      "zodiac": "Gemini",
+      "utc": "2027-12-13 16:09"
+    },
+    {
+      "phase": "New",
+      "name": "Wolf",
+      "zodiac": "Capricorn",
+      "utc": "2027-12-27 20:12"
+    },
+    {
+      "phase": "Full",
+      "name": "Wolf",
+      "zodiac": "Cancer",
+      "utc": "2028-01-12 04:03"
+    },
+    {
+      "phase": "New",
+      "name": "Snow",
+      "zodiac": "Aquarius",
+      "utc": "2028-01-26 15:13"
+    },
+    {
+      "phase": "Full",
+      "name": "Snow",
+      "zodiac": "Leo",
+      "utc": "2028-02-10 15:04"
+    },
+    {
+      "phase": "New",
+      "name": "Worm",
+      "zodiac": "Pisces",
+      "utc": "2028-02-25 10:37"
+    },
+    {
+      "phase": "Full",
+      "name": "Worm",
+      "zodiac": "Virgo",
+      "utc": "2028-03-11 01:06"
+    },
+    {
+      "phase": "New",
+      "name": "Pink",
+      "zodiac": "Aries",
+      "utc": "2028-03-26 04:32"
+    },
+    {
+      "phase": "Full",
+      "name": "Pink",
+      "zodiac": "Libra",
+      "utc": "2028-04-09 10:27"
+    },
+    {
+      "phase": "New",
+      "name": "Flower",
+      "zodiac": "Taurus",
+      "utc": "2028-04-24 19:47"
+    },
+    {
+      "phase": "Full",
+      "name": "Flower",
+      "zodiac": "Scorpio",
+      "utc": "2028-05-08 19:49"
+    },
+    {
+      "phase": "New",
+      "name": "Strawberry",
+      "zodiac": "Gemini",
+      "utc": "2028-05-24 08:16"
+    },
+    {
+      "phase": "Full",
+      "name": "Strawberry",
+      "zodiac": "Sagittarius",
+      "utc": "2028-06-07 06:09"
+    },
+    {
+      "phase": "New",
+      "name": "Buck",
+      "zodiac": "Cancer",
+      "utc": "2028-06-22 18:28"
+    },
+    {
+      "phase": "Full",
+      "name": "Buck",
+      "zodiac": "Capricorn",
+      "utc": "2028-07-06 18:11"
+    },
+    {
+      "phase": "New",
+      "name": "Sturgeon",
+      "zodiac": "Cancer",
+      "utc": "2028-07-22 03:02"
+    },
+    {
+      "phase": "Full",
+      "name": "Sturgeon",
+      "zodiac": "Aquarius",
+      "utc": "2028-08-05 08:10"
+    },
+    {
+      "phase": "New",
+      "name": "Corn",
+      "zodiac": "Leo",
+      "utc": "2028-08-20 10:44"
+    },
+    {
+      "phase": "Full",
+      "name": "Corn",
+      "zodiac": "Pisces",
+      "utc": "2028-09-03 23:48"
+    },
+    {
+      "phase": "New",
+      "name": "Harvest",
+      "zodiac": "Virgo",
+      "utc": "2028-09-18 18:24"
+    },
+    {
+      "phase": "Full",
+      "name": "Harvest",
+      "zodiac": "Aries",
+      "utc": "2028-10-03 16:25"
+    },
+    {
+      "phase": "New",
+      "name": "Hunter's",
+      "zodiac": "Libra",
+      "utc": "2028-10-18 02:57"
+    },
+    {
+      "phase": "Full",
+      "name": "Hunter's",
+      "zodiac": "Taurus",
+      "utc": "2028-11-02 09:17"
+    },
+    {
+      "phase": "New",
+      "name": "Cold",
+      "zodiac": "Scorpio",
+      "utc": "2028-11-16 13:18"
+    },
+    {
+      "phase": "Full",
+      "name": "Cold",
+      "zodiac": "Gemini",
+      "utc": "2028-12-02 01:40"
+    },
+    {
+      "phase": "New",
+      "name": "Blue",
+      "zodiac": "Sagittarius",
+      "utc": "2028-12-16 02:06"
+    },
+    {
+      "phase": "Full",
+      "name": "Blue",
+      "zodiac": "Cancer",
+      "utc": "2028-12-31 16:49"
+    }
+  ]
+}

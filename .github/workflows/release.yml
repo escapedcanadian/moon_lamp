@@ -1,0 +1,61 @@
+# Builds the lamp firmware and publishes it as a GitHub Release when a version
+# tag is pushed. Lamps check the latest release once a day and install it if
+# its version is newer than theirs (see src/lamp_v2/ota.cpp).
+#
+# To release:
+#   1. set FW_VERSION in src/lamp_v2/version.h, e.g. "1.2.0", and commit
+#   2. git tag v1.2.0 && git push origin main v1.2.0
+name: Release firmware
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write   # to create the release and upload its files
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches FW_VERSION
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VER=$(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' src/lamp_v2/version.h)
+          if [ "$TAG" != "$VER" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match FW_VERSION \"$VER\" in version.h"
+            exit 1
+          fi
+          echo "$VER" > version.txt
+
+      - name: Make sure no secrets are in the build
+        run: |
+          if [ -f src/lamp_v2/secrets.h ]; then
+            echo "::error::secrets.h must never be committed"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Build
+        run: pio run -e lamp_v2
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            .pio/build/lamp_v2/firmware.bin
+            version.txt
+          generate_release_notes: true

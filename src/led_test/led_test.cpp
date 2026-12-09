@@ -1,0 +1,77 @@
+// WS2812B ring hardware test.
+//
+// Deliberately contains nothing else: no WiFi, no API, no ePaper, no button, no
+// phase logic, no on/off state. If the ring does not light under this, the fault
+// is the strip, its power, the level shifter, or the data wiring - not the lamp
+// firmware.
+//
+// Brightness is held low on purpose so a marginal 5V supply cannot be what
+// makes the test fail.
+
+#include <Arduino.h>
+#include <FastLED.h>
+
+#define LED_PIN   5    // D4 / GPIO5 -> 74AHCT125 pin 2 (1A)
+#define LED_COUNT 16
+
+static CRGB leds[LED_COUNT];
+
+void setup() {
+  Serial.begin(115200);
+  delay(3000);              // time to attach the monitor
+  Serial.println();
+  Serial.println("WS2812B ring test");
+  Serial.printf("  %d LEDs on GPIO%d (D4)\n", LED_COUNT, LED_PIN);
+  Serial.println("  brightness held at 40/255 to keep current low");
+
+  FastLED.addLeds<WS2812B, LED_PIN, GRB>(leds, LED_COUNT);
+  FastLED.setBrightness(40);
+  FastLED.setDither(DISABLE_DITHER);
+  FastLED.clear(true);
+}
+
+void loop() {
+  // --- 1. Solid colours. Proves data reaches the strip at all, and confirms
+  //        the colour order: if "RED" looks green, the order is not GRB.
+  const CRGB  solids[] = { CRGB::Red, CRGB::Green, CRGB::Blue, CRGB::White };
+  const char *names[]  = { "RED",     "GREEN",     "BLUE",     "WHITE"     };
+
+  for (int i = 0; i < 4; i++) {
+    Serial.printf("All %s\n", names[i]);
+    fill_solid(leds, LED_COUNT, solids[i]);
+    FastLED.show();
+    delay(1500);
+  }
+
+  // --- 2. One at a time. Proves the count, shows which physical cavity each
+  //        index lands in, and exposes any dead pixel (the chase stops there).
+  Serial.println("Chase, LED 1 -> 16");
+  for (int i = 0; i < LED_COUNT; i++) {
+    FastLED.clear();
+    leds[i] = CRGB::White;
+    FastLED.show();
+    Serial.printf("  LED %d\n", i + 1);
+    delay(500);
+  }
+
+  // --- 3. The four banks, in the order the lamp uses them. Watch that each
+  //        group matches the cavities you expect from moon_leds.h.
+  const uint8_t banks[4][4] = {
+    { 12, 13, 14, 15 },   // A - waxing crescent
+    {  8,  9, 10, 11 },   // B
+    {  4,  5,  6,  7 },   // C
+    { 16,  1,  2,  3 }    // D - waning crescent, wraps the seam
+  };
+  const char bankName[4] = { 'A', 'B', 'C', 'D' };
+
+  for (int b = 0; b < 4; b++) {
+    Serial.printf("Bank %c\n", bankName[b]);
+    FastLED.clear();
+    for (int i = 0; i < 4; i++) leds[banks[b][i] - 1] = CRGB::White;
+    FastLED.show();
+    delay(1200);
+  }
+
+  FastLED.clear(true);
+  delay(1000);
+}
