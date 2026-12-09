@@ -2,6 +2,7 @@
 #define MOON_TABLE_H
 
 #include <Arduino.h>
+#include "moon_phase.h"
 
 // ---------------------------------------------------------------------------
 // The table of new and full moons, and the colour of each named moon.
@@ -40,6 +41,18 @@ const MoonEvent* moonTableNearestFull(uint64_t nowMs);
 // Colour for a moon name as 0xRRGGBB. Returns false if the table has none,
 // meaning that moon shows as plain white.
 bool moonTableColour(const char* name, uint32_t* rgb);
+
+// The lamp's colour rule. A moon's colour shows while it waxes toward full
+// (the colour of the full moon it is growing toward) and on the full moon
+// itself (the closest full moon); the new moon and the waning phases are
+// plain white. Returns true with the colour and that moon's name, or false
+// for white. *name is set to the moon considered even when it returns false
+// (nullptr for phases that never take a colour).
+bool moonTableColourForPhase(MoonPhase phase, uint64_t nowMs,
+                             uint32_t* rgb, const char** name);
+
+// Direct access to the events in time order, for tools that walk the table.
+const MoonEvent* moonTableAt(size_t i);
 
 // Where the table in use came from ("GitHub (cached)", "built-in") and how
 // many events it holds - for the serial log.

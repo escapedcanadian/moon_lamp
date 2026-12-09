@@ -221,6 +221,31 @@ bool moonTableColour(const char* name, uint32_t* rgb) {
   return false;
 }
 
+bool moonTableColourForPhase(MoonPhase phase, uint64_t nowMs,
+                             uint32_t* rgb, const char** name) {
+  const MoonEvent* moon = nullptr;
+  switch (phase) {
+    case WAXING_CRESCENT:
+    case FIRST_QUARTER:
+    case WAXING_GIBBOUS:
+      moon = moonTableNextFull(nowMs);      // the full moon it is growing toward
+      break;
+    case FULL_MOON:
+      // The API calls it full for a day or so either side of the instant, so
+      // take whichever full moon is closest rather than the next one.
+      moon = moonTableNearestFull(nowMs);
+      break;
+    default:
+      break;                                // new moon and waning: white
+  }
+  *name = moon ? moon->name : nullptr;
+  return moon != nullptr && moonTableColour(moon->name, rgb);
+}
+
+const MoonEvent* moonTableAt(size_t i) {
+  return i < eventCount ? &events[i] : nullptr;
+}
+
 const char* moonTableSource() { return source; }
 size_t moonTableCount() { return eventCount; }
 

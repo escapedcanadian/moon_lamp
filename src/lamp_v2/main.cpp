@@ -603,33 +603,12 @@ void setChamberLamps() {
   moonLedsLogState();
 }
 
-// The colour rule: a moon's colour (from moon_table.json) shows while it waxes
-// toward full and on the full moon itself; the new moon and the waning half of
-// the cycle are plain moonlight white. So the two weeks before the Harvest Moon
-// grow in orange, and the orange goes once the moon starts to wane.
-//
-// Returns false (white) for those phases, or when the moon has no colour.
+// The colour rule (colour while waxing and at full, white while waning) lives
+// in moon_table.cpp so the moon_preview test program uses exactly the same
+// logic. Returns false for white.
 bool currentMoonColour(uint32_t* rgb, const char** name) {
-  const uint64_t nowMs = (uint64_t)time(nullptr) * 1000ULL;
-  const MoonEvent* moon = nullptr;
-
-  switch (MS.moon_phase) {
-    case WAXING_CRESCENT:
-    case FIRST_QUARTER:
-    case WAXING_GIBBOUS:
-      moon = moonTableNextFull(nowMs);      // the full moon it is growing toward
-      break;
-    case FULL_MOON:
-      // The API calls it full for a day or so either side of the instant, so
-      // take whichever full moon is closest rather than the next one.
-      moon = moonTableNearestFull(nowMs);
-      break;
-    default:
-      return false;
-  }
-  if (moon == nullptr || !moonTableColour(moon->name, rgb)) return false;
-  *name = moon->name;
-  return true;
+  return moonTableColourForPhase(MS.moon_phase, (uint64_t)time(nullptr) * 1000ULL,
+                                 rgb, name);
 }
 
 // Daily: fetch the latest moon table from GitHub, then check for a firmware
