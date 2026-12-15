@@ -6,16 +6,16 @@
     "Snow": "#DCE8FF",
     "Worm": "#D2A078",
     "Pink": "#FF96AA",
-    "Flower": "#FFAAD2",
+    "Flower": "#FFF7AA",
     "Strawberry": "#FF786E",
-    "Buck": "#EBB478",
-    "Sturgeon": "#DCBE8C",
-    "Corn": "#FFC85A",
-    "Harvest": "#FFA550",
-    "Hunter's": "#FF8C3C",
-    "Beaver": "#D2B496",
+    "Buck": "#FFFFFF",
+    "Sturgeon": "#FFFFFF",
+    "Corn": "#FFF65A",
+    "Harvest": "#FEAB25",
+    "Hunter's": "#FFFFFF",
+    "Beaver": "#684101",
     "Cold": "#BED2FF",
-    "Blue": "#96BEFF"
+    "Blue": "#0023FD"
   },
   "events": [
     {
