@@ -5,22 +5,22 @@
 #include "moon_phase.h"
 
 // ---------------------------------------------------------------------------
-// Moon phase LED ring - 16 x WS2812B on one data line, grouped into 4 banks.
+// Moon phase LEDs - 18 x WS2812B on one data line (D4), grouped into 6 banks:
+// a 14-LED ring under the model, then four LEDs set into the tops of the two
+// crescents, where light from below cannot reach past the diffuser.
 //
-// Replaces the original four-chamber scheme, which drove D9/D7/D4/D6 as plain
-// on/off outputs. Only D4 is used now; D9, D7 and D6 are free.
+// LED numbers count from 1 along the data chain. The waxing banks sit at the
+// high ring numbers.
 //
-// Physical LED numbering is 1-based, matching the labels on the build. The ring
-// wraps, so bank D spans the 16 -> 1 seam. The strip is wired the reverse of the
-// original plan, so the waxing banks sit at the high numbers.
-//
-//   Bank A  12,13,14,15    waxing crescent
+//   Bank A  12,13,14       waxing crescent (ring)
 //   Bank B   8, 9,10,11    joins A to make the first quarter
 //   Bank C   4, 5, 6, 7    joins D to make the last quarter
-//   Bank D  16, 1, 2, 3    waning crescent
+//   Bank D   1, 2, 3       waning crescent (ring)
+//   Bank E  15,16          top of the waning crescent - lit with D
+//   Bank F  17,18          top of the waxing crescent - lit with A
 //
-// Brightness trims - per bank, plus a per-LED set where 15 and 16 have their
-// own constants - are at the top of moon_leds.cpp.
+// Brightness - master level, per-bank trims (the tops run lower) and per-LED
+// trims - is at the top of moon_leds.cpp. Tune it with the moon_tune program.
 // ---------------------------------------------------------------------------
 
 // Call once, from initGPIOPins().
@@ -53,5 +53,15 @@ void moonLedsAllOff();
 // Walks all phases so the bank and per-LED trims can be matched to the model.
 // Blocking - call from setup() while calibrating, then remove.
 void moonLedsCalibrationSweep(uint16_t msPerPhase);
+
+// Live brightness tuning, for the moon_tune program. Changing a value redraws
+// the ring at once. The lamp never calls these: its levels are the defaults
+// at the top of moon_leds.cpp, where tuned values get copied.
+//   bank: 0-5 = A (waxing ring), B (first-quarter half), C (last-quarter
+//   half), D (waning ring), E (waning tops), F (waxing tops)
+void  moonLedsSetMaster(float level);
+float moonLedsMaster();
+void  moonLedsSetBankTrim(uint8_t bank, float trim);
+float moonLedsBankTrim(uint8_t bank);
 
 #endif // MOON_LEDS_H

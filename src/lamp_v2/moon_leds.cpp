@@ -12,16 +12,17 @@
 // signal is a valid logic high. Must be a literal for FastLED's template.
 #define MOON_LED_PIN 5
 
-// 16 in the ring, plus 4 more chained on the end (17-20): two that light while
-// the moon wanes and two while it waxes. The data runs through every LED in
-// order, so this must count them all - LEDs past the count get no data at all.
-#define MOON_LED_COUNT 20
+// A 14-LED ring (1-14) under the model, then four LEDs (15-18) set into the top
+// of the two crescents, all on one data chain. This must count every LED: any
+// past the count get no data at all.
+#define MOON_LED_COUNT 18
 #define MOON_BANK_COUNT 6
 #define MOON_BANK_SIZE  4   // most LEDs in one bank; unused slots are 0
 
 // Overall ceiling, 0.0 - 1.0, applied on top of every other trim.
-// At 1.0 a full moon draws ~16 x 60 mA. Keep this modest for a lamp.
-static const float MOON_MASTER_BRIGHTNESS = 0.60f;
+// At 1.0 a full moon in white draws roughly 18 x 50 mA = 0.9 A, more than a
+// USB 2.0 port gives; run from the external 5 V supply at high settings.
+static float MOON_MASTER_BRIGHTNESS = 1.00f;
 
 // Perceptual curve. 1.0 = raw linear (harsh), 2.2 = standard gamma.
 // Higher looks smoother when dim but eats 8-bit resolution.
@@ -32,24 +33,24 @@ static const float MOON_GAMMA = 2.2f;
 static const CRGB MOON_WHITE = CRGB(255, 214, 170);
 
 // --- Bank trims -----------------------------------------------------------
-// Multiplier per bank, to even out the cavities. 1.0 = no change.
-//                                        A      B      C      D      E      F
-static const float MOON_BANK_TRIM[MOON_BANK_COUNT] = {
-                                       1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f };
+// Multiplier per bank, to even out the cavities. 1.0 = no change. The top LEDs
+// (E, F) sit close to the model's edge and read much brighter, so they run
+// lower. Tuned by eye on the model with the moon_tune program (2026-12-15);
+// re-tune there and copy its values here.
+//                                  A      B      C      D      E      F
+static float MOON_BANK_TRIM[MOON_BANK_COUNT] = {
+                                 1.00f, 1.00f, 1.00f, 1.00f, 0.35f, 0.35f };
 
 // --- Per-LED trims --------------------------------------------------------
-// Indexed by physical LED number (1-20), multiplying on top of the bank trim.
-// 15 and 16 sit either side of the seam and get their own constants; the rest
-// are here at 1.0 in case they are ever needed.
-static const float MOON_LED_TRIM[MOON_LED_COUNT] = {
+// Indexed by physical LED number (1-18), multiplying on top of the bank trim,
+// for evening out a single cavity. All 1.0 for now.
+static float MOON_LED_TRIM[MOON_LED_COUNT] = {
   /*  1 */ 1.00f, /*  2 */ 1.00f, /*  3 */ 1.00f, /*  4 */ 1.00f,
   /*  5 */ 1.00f, /*  6 */ 1.00f, /*  7 */ 1.00f, /*  8 */ 1.00f,
   /*  9 */ 1.00f, /* 10 */ 1.00f, /* 11 */ 1.00f, /* 12 */ 1.00f,
   /* 13 */ 1.00f, /* 14 */ 1.00f,
-  /* 15 */ 1.00f,   // <-- seam LED, own constant
-  /* 16 */ 1.00f,   // <-- seam LED, own constant
-  /* 17 */ 1.00f, /* 18 */ 1.00f,   // waning pair
-  /* 19 */ 1.00f, /* 20 */ 1.00f    // waxing pair
+  /* 15 */ 1.00f, /* 16 */ 1.00f,   // top of the waning crescent
+  /* 17 */ 1.00f, /* 18 */ 1.00f    // top of the waxing crescent
 };
 
 // Moon colours (Harvest orange and so on) are no longer set here. They come
@@ -61,30 +62,33 @@ static const float MOON_LED_TRIM[MOON_LED_COUNT] = {
 // lamp switching on otherwise shows nothing at all.
 static const CRGB MOON_PRESS_FLASH = CRGB(0, 80, 0);
 
-// Bank membership, in physical 1-based LED numbers; 0 marks an unused slot.
-// See moon_leds.h for the layout; the strip is wired the reverse of the
-// original plan.
+// Bank membership, in LED numbers counted from 1 along the data chain; 0 marks
+// an unused slot. Confirmed on the model with the crescent_test program.
 static const uint8_t MOON_BANKS[MOON_BANK_COUNT][MOON_BANK_SIZE] = {
-  { 12, 13, 14, 15 },   // A - waxing crescent
+  { 12, 13, 14,  0 },   // A - waxing crescent (ring)
   {  8,  9, 10, 11 },   // B - completes the first quarter
   {  4,  5,  6,  7 },   // C - completes the last quarter
-  { 16,  1,  2,  3 },   // D - waning crescent (wraps the seam)
-  { 17, 18,  0,  0 },   // E - extra pair, lit while waning
-  { 19, 20,  0,  0 }    // F - extra pair, lit while waxing
+  {  1,  2,  3,  0 },   // D - waning crescent (ring)
+  { 15, 16,  0,  0 },   // E - top of the waning crescent: lit whenever D is
+  { 17, 18,  0,  0 }    // F - top of the waxing crescent: lit whenever A is
 };
 
 // Level per bank for each phase, 0.0 - 1.0. Indexed by MoonPhase, so this must
 // stay in step with the enum in moon_phase.h. Discrete on/off, matching the
 // original four-chamber logic exactly, but fractional values work if a softer
-// terminator is ever wanted. E and F are off at new and full moon; set their
-// FULL_MOON entries to 1.00f to light them then too.
+// terminator is ever wanted.
+//
+// E and F are LEDs set into the top of the two crescent sections, because light
+// from the ring below cannot bend around the diffuser to reach them. So each is
+// a copy of its crescent's column: E = D (waning), F = A (waxing). Keep them in
+// step if A or D ever change.
 //                                              A      B      C      D      E      F
 static const float MOON_PHASE_LEVELS[UNRECOGNIZED + 1][MOON_BANK_COUNT] = {
   /* NEW_MOON        */                      { 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f },
   /* WAXING_CRESCENT */                      { 1.00f, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f },
   /* FIRST_QUARTER   */                      { 1.00f, 1.00f, 0.00f, 0.00f, 0.00f, 1.00f },
   /* WAXING_GIBBOUS  */                      { 1.00f, 1.00f, 1.00f, 0.00f, 0.00f, 1.00f },
-  /* FULL_MOON       */                      { 1.00f, 1.00f, 1.00f, 1.00f, 0.00f, 0.00f },
+  /* FULL_MOON       */                      { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
   /* WANING_GIBBOUS  */                      { 0.00f, 1.00f, 1.00f, 1.00f, 1.00f, 0.00f },
   /* LAST_QUARTER    */                      { 0.00f, 0.00f, 1.00f, 1.00f, 1.00f, 0.00f },
   /* WANING_CRESCENT */                      { 0.00f, 0.00f, 0.00f, 1.00f, 1.00f, 0.00f },
@@ -247,4 +251,23 @@ void moonLedsCalibrationSweep(uint16_t msPerPhase) {
 
   moonEnabled = wasEnabled;
   moonRender();
+}
+
+static float clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
+
+void moonLedsSetMaster(float level) {
+  MOON_MASTER_BRIGHTNESS = clamp01(level);
+  moonRender();
+}
+
+float moonLedsMaster() { return MOON_MASTER_BRIGHTNESS; }
+
+void moonLedsSetBankTrim(uint8_t bank, float trim) {
+  if (bank >= MOON_BANK_COUNT) return;
+  MOON_BANK_TRIM[bank] = clamp01(trim);
+  moonRender();
+}
+
+float moonLedsBankTrim(uint8_t bank) {
+  return bank < MOON_BANK_COUNT ? MOON_BANK_TRIM[bank] : 0.0f;
 }

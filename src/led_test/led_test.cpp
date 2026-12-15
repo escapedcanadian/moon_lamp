@@ -11,8 +11,8 @@
 #include <Arduino.h>
 #include <FastLED.h>
 
-#define LED_PIN   5    // D4 / GPIO5 -> 74AHCT125 pin 2 (1A)
-#define LED_COUNT 20   // 16 in the ring + 4 extra (17-20)
+#define LED_PIN   5    // D4 / GPIO5, through 330R to the ring
+#define LED_COUNT 18   // 14-LED ring + 4 crescent tops (15-18)
 
 static CRGB leds[LED_COUNT];
 
@@ -45,25 +45,29 @@ void loop() {
 
   // --- 2. One at a time. Proves the count, shows which physical cavity each
   //        index lands in, and exposes any dead pixel (the chase stops there).
+  //        The four crescent-top LEDs (15-18) are hidden inside the print, so
+  //        they each stay lit for 3 s, in a different colour, to tell them
+  //        apart: 15 red, 16 green (waning top), 17 blue, 18 white (waxing top).
+  const CRGB topColour[4] = { CRGB::Red, CRGB::Green, CRGB::Blue, CRGB::White };
   Serial.printf("Chase, LED 1 -> %d\n", LED_COUNT);
   for (int i = 0; i < LED_COUNT; i++) {
     FastLED.clear();
-    leds[i] = CRGB::White;
+    leds[i] = (i >= 14) ? topColour[i - 14] : CRGB::White;
     FastLED.show();
     Serial.printf("  LED %d\n", i + 1);
-    delay(500);
+    delay(i >= 14 ? 3000 : 500);
   }
 
   // --- 3. The six banks, in the order the lamp uses them. Watch that each
   //        group matches the cavities you expect from moon_leds.h.
   //        0 marks an unused slot.
   const uint8_t banks[6][4] = {
-    { 12, 13, 14, 15 },   // A - waxing crescent
+    { 12, 13, 14,  0 },   // A - waxing crescent (ring)
     {  8,  9, 10, 11 },   // B
     {  4,  5,  6,  7 },   // C
-    { 16,  1,  2,  3 },   // D - waning crescent, wraps the seam
-    { 17, 18,  0,  0 },   // E - extra pair, lit while waning
-    { 19, 20,  0,  0 }    // F - extra pair, lit while waxing
+    {  1,  2,  3,  0 },   // D - waning crescent (ring)
+    { 15, 16,  0,  0 },   // E - top of waning crescent (with D)
+    { 17, 18,  0,  0 }    // F - top of waxing crescent (with A)
   };
   const char bankName[6] = { 'A', 'B', 'C', 'D', 'E', 'F' };
 
