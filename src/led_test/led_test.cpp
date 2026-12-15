@@ -12,7 +12,7 @@
 #include <FastLED.h>
 
 #define LED_PIN   5    // D4 / GPIO5 -> 74AHCT125 pin 2 (1A)
-#define LED_COUNT 16
+#define LED_COUNT 20   // 16 in the ring + 4 extra (17-20)
 
 static CRGB leds[LED_COUNT];
 
@@ -45,7 +45,7 @@ void loop() {
 
   // --- 2. One at a time. Proves the count, shows which physical cavity each
   //        index lands in, and exposes any dead pixel (the chase stops there).
-  Serial.println("Chase, LED 1 -> 16");
+  Serial.printf("Chase, LED 1 -> %d\n", LED_COUNT);
   for (int i = 0; i < LED_COUNT; i++) {
     FastLED.clear();
     leds[i] = CRGB::White;
@@ -54,20 +54,25 @@ void loop() {
     delay(500);
   }
 
-  // --- 3. The four banks, in the order the lamp uses them. Watch that each
+  // --- 3. The six banks, in the order the lamp uses them. Watch that each
   //        group matches the cavities you expect from moon_leds.h.
-  const uint8_t banks[4][4] = {
+  //        0 marks an unused slot.
+  const uint8_t banks[6][4] = {
     { 12, 13, 14, 15 },   // A - waxing crescent
     {  8,  9, 10, 11 },   // B
     {  4,  5,  6,  7 },   // C
-    { 16,  1,  2,  3 }    // D - waning crescent, wraps the seam
+    { 16,  1,  2,  3 },   // D - waning crescent, wraps the seam
+    { 17, 18,  0,  0 },   // E - extra pair, lit while waning
+    { 19, 20,  0,  0 }    // F - extra pair, lit while waxing
   };
-  const char bankName[4] = { 'A', 'B', 'C', 'D' };
+  const char bankName[6] = { 'A', 'B', 'C', 'D', 'E', 'F' };
 
-  for (int b = 0; b < 4; b++) {
+  for (int b = 0; b < 6; b++) {
     Serial.printf("Bank %c\n", bankName[b]);
     FastLED.clear();
-    for (int i = 0; i < 4; i++) leds[banks[b][i] - 1] = CRGB::White;
+    for (int i = 0; i < 4; i++) {
+      if (banks[b][i] != 0) leds[banks[b][i] - 1] = CRGB::White;
+    }
     FastLED.show();
     delay(1200);
   }
