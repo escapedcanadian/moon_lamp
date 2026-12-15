@@ -13,12 +13,18 @@
 // git-ignored) and flash ONE build over USB. At boot that build copies the
 // values into NVS. Every later build - including the public releases built by
 // GitHub Actions, which have no secrets.h - just reads them back.
+//
+// The display style is stored the same way, from the optional
+// SECRET_DARK_BACKGROUND in secrets.h (1 = white on black, 0 = black on
+// white). If it has never been stored the lamp uses white on black.
 // ---------------------------------------------------------------------------
 
 struct LampSettings {
   char wifiSsid[33];
   char wifiPassword[65];
   char ipgeoKey[65];
+  // Display style: true = white on black (the default), false = black on white.
+  bool darkBackground;
 };
 
 extern LampSettings settings;

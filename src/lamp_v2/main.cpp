@@ -19,8 +19,41 @@
 #include "ota.h"
 #include "version.h"
 
-// Display object for Seeed XIAO + GDEY029F51H
-GxEPD2_BW<GxEPD2_213_GDEY0213B74, GxEPD2_213_GDEY0213B74::HEIGHT> display(GxEPD2_213_GDEY0213B74(D1,D3,D0,D5));
+// Display style comes from settings.darkBackground (stored in NVS, see
+// settings.h). INK is text and the lit moon; PAPER is the background.
+#define INK   (settings.darkBackground ? GxEPD_WHITE : GxEPD_BLACK)
+#define PAPER (settings.darkBackground ? GxEPD_BLACK : GxEPD_WHITE)
+
+// Border waveform (SSD1680 command 0x3C) for the thin strip round the active
+// pixels, which the image cannot reach. 0x50 drives it black (chosen on the
+// lamp with the epaper_black test); 0x05, the driver's own value, drives it
+// white. It follows the background.
+#define EPD_BORDER (settings.darkBackground ? 0x50 : 0x05)
+
+// GDEY0213B74 driver that keeps our border setting. The driver writes 0x05 to
+// 0x3C every time it re-initialises the panel (after each hibernate), so the
+// border is set again just before every refresh. By then the image has been
+// written, which is when any re-init happens.
+class LampPanel : public GxEPD2_213_GDEY0213B74 {
+ public:
+  using GxEPD2_213_GDEY0213B74::GxEPD2_213_GDEY0213B74;
+  void refresh(bool partial_update_mode = false) {
+    setBorder();
+    GxEPD2_213_GDEY0213B74::refresh(partial_update_mode);
+  }
+  void refresh(int16_t x, int16_t y, int16_t w, int16_t h) {
+    setBorder();
+    GxEPD2_213_GDEY0213B74::refresh(x, y, w, h);
+  }
+ private:
+  void setBorder() {
+    _writeCommand(0x3C);
+    _writeData(EPD_BORDER);
+  }
+};
+
+// Display object for Seeed XIAO + GDEY0213B74
+GxEPD2_BW<LampPanel, LampPanel::HEIGHT> display(LampPanel(D1,D3,D0,D5));
 
 // WiFi credentials and the API key are not in the source any more: they are
 // held in NVS and loaded by settingsBegin() - see settings.h.
@@ -65,6 +98,10 @@ static const uint16_t MOON_RADIUS = 16;
 // independently of the moon.
 // Was 6; reduced to 5 to lift the block by 1px.
 static const uint16_t EVENT_DROP = 5;
+// Extra lift for the MOON side of that block only ("Moon", its arrows and
+// times), so the moonset time clears the event name line below it. The Sun
+// side stays at EVENT_DROP.
+static const uint16_t MOON_EVENT_LIFT = 2;
 
 
 // MoonPhase now lives in moon_phase.h, shared with moon_leds.*
@@ -468,7 +505,11 @@ bool initDisplay() {
   display.init(115200);
   display.setRotation(1);
   display.setFont(primaryFont);
-  display.setTextColor(GxEPD_BLACK);
+  display.setTextColor(INK);
+  // init() leaves the buffer white; start from the background colour so the
+  // WiFi status message is readable and the first refresh is not a white flash.
+  display.fillScreen(PAPER);
+  display.setCursor(0, primaryFontBaseline);
   Serial.println("Display initialized.");
   return true;
 
@@ -619,10 +660,10 @@ void refreshFromGitHub() {
 }
 
 void showError(const String& msg) {
-  display.fillScreen(GxEPD_WHITE);
+  display.fillScreen(PAPER);
   display.setCursor(0, primaryFontBaseline);
   display.setTextSize(1);
-  display.setTextColor(GxEPD_BLACK);
+  display.setTextColor(INK);
 
   // Print each line separately if multi-line
   int start = 0;
@@ -674,7 +715,7 @@ void updateTimeDisplay(){
   display.firstPage();
   do
   {
-    display.fillScreen(GxEPD_WHITE);
+    display.fillScreen(PAPER);
     display.setCursor(x, primaryFontBaseline);
     display.print(time_str);
   }
@@ -704,7 +745,7 @@ void updateDataDisplay(){
   display.firstPage();
   do
   {
-    display.fillScreen(GxEPD_WHITE);
+    display.fillScreen(PAPER);
 
     // Check to see if the data is fresh/valid
     if (!MS.fresh) {
@@ -734,18 +775,18 @@ void updateDataDisplay(){
       displayMoonPhase();
 
       // Add Moon rise and set time and icons
-      display.setCursor(0 , MOON_CENTER_Y  - PRIMARY_FONT_HEIGHT + EVENT_DROP);
+      display.setCursor(0 , MOON_CENTER_Y  - PRIMARY_FONT_HEIGHT + EVENT_DROP - MOON_EVENT_LIFT);
       display.print("Moon");
       if (strcmp(MS.moon_status,"Always above the horizon") == 0 ) {
-          display.setCursor(ARROW_BMP_WIDTH + 12, MOON_CENTER_Y + EVENT_DROP);
+          display.setCursor(ARROW_BMP_WIDTH + 12, MOON_CENTER_Y + EVENT_DROP - MOON_EVENT_LIFT);
           display.print("Above");
-          display.setCursor(ARROW_BMP_WIDTH + 2 , MOON_CENTER_Y  + PRIMARY_FONT_HEIGHT + EVENT_DROP);
+          display.setCursor(ARROW_BMP_WIDTH + 2 , MOON_CENTER_Y  + PRIMARY_FONT_HEIGHT + EVENT_DROP - MOON_EVENT_LIFT);
           display.print("Horizon");
 
       } else if (strcmp(MS.moon_status,"Always below the horizon") == 0 ) {
-          display.setCursor(ARROW_BMP_WIDTH + 12, MOON_CENTER_Y + EVENT_DROP);
+          display.setCursor(ARROW_BMP_WIDTH + 12, MOON_CENTER_Y + EVENT_DROP - MOON_EVENT_LIFT);
           display.print("Below");
-          display.setCursor(ARROW_BMP_WIDTH + 2, MOON_CENTER_Y  + PRIMARY_FONT_HEIGHT + EVENT_DROP);
+          display.setCursor(ARROW_BMP_WIDTH + 2, MOON_CENTER_Y  + PRIMARY_FONT_HEIGHT + EVENT_DROP - MOON_EVENT_LIFT);
           display.print("Horizon");
       } else {
           const uint8_t* firstBMP = nullptr;    // Pointer to the top bitmap to be displayed
@@ -793,28 +834,28 @@ void updateDataDisplay(){
           if (firstBMP != nullptr) {
             display.drawBitmap(
             1, 
-            MOON_CENTER_Y - ARROW_BMP_HEIGHT + EVENT_DROP + 2, 
+            MOON_CENTER_Y - ARROW_BMP_HEIGHT + EVENT_DROP - MOON_EVENT_LIFT + 2, 
             firstBMP,
             ARROW_BMP_WIDTH,
             ARROW_BMP_HEIGHT,
-            GxEPD_BLACK);
+            INK);
           }
 
           if (firstTime != nullptr) {
-            display.setCursor(ARROW_BMP_WIDTH + 2, MOON_CENTER_Y + EVENT_DROP);
+            display.setCursor(ARROW_BMP_WIDTH + 2, MOON_CENTER_Y + EVENT_DROP - MOON_EVENT_LIFT);
             display.print(firstTime);
           }
 
           if (secondLine) {
             display.drawBitmap(
               1, 
-              MOON_CENTER_Y + EVENT_DROP + 4, 
+              MOON_CENTER_Y + EVENT_DROP - MOON_EVENT_LIFT + 4, 
               secondBMP,
               ARROW_BMP_WIDTH,
               ARROW_BMP_HEIGHT,
-              GxEPD_BLACK);
+              INK);
 
-            display.setCursor(ARROW_BMP_WIDTH + 2 , MOON_CENTER_Y  + PRIMARY_FONT_HEIGHT + EVENT_DROP);
+            display.setCursor(ARROW_BMP_WIDTH + 2 , MOON_CENTER_Y  + PRIMARY_FONT_HEIGHT + EVENT_DROP - MOON_EVENT_LIFT);
             display.print(secondTime);
           }
       }
@@ -830,7 +871,7 @@ void updateDataDisplay(){
       UP_ARROW_BITS,
       ARROW_BMP_WIDTH,
       ARROW_BMP_HEIGHT,
-      GxEPD_BLACK);
+      INK);
       
       display.getTextBounds(MS.sunrise, 0, 0, &tbx, &tby, &tbw, &tbh);
       display.setCursor(235 - tbw , MOON_CENTER_Y  + EVENT_DROP);
@@ -842,7 +883,7 @@ void updateDataDisplay(){
       DOWN_ARROW_BITS,
       ARROW_BMP_WIDTH,
       ARROW_BMP_HEIGHT,
-      GxEPD_BLACK);
+      INK);
       
       display.getTextBounds(MS.sunset, 0, 0, &tbx, &tby, &tbw, &tbh);
       display.setCursor(235 - tbw , MOON_CENTER_Y  + PRIMARY_FONT_HEIGHT  + EVENT_DROP);
@@ -922,16 +963,16 @@ void displayMoonPhase() {
   Serial.println(phaseToString(MS.moon_phase));
 
   // All moon images start with a filled in circle
-  display.fillCircle(MOON_CENTER_X, MOON_CENTER_Y, MOON_RADIUS, GxEPD_BLACK);
+  display.fillCircle(MOON_CENTER_X, MOON_CENTER_Y, MOON_RADIUS, INK);
 
   switch(MS.moon_phase) {
    case(NEW_MOON):
     // Draw a smaller black circle inside of the moon
-    display.fillCircle(MOON_CENTER_X, MOON_CENTER_Y, MOON_RADIUS -2 , GxEPD_WHITE);
+    display.fillCircle(MOON_CENTER_X, MOON_CENTER_Y, MOON_RADIUS -2 , PAPER);
     break;
   case (WAXING_CRESCENT):
     // Draw a larger black circle to the left
-    display.fillCircle(MOON_CENTER_X - 10, MOON_CENTER_Y, MOON_RADIUS + 1, GxEPD_WHITE);
+    display.fillCircle(MOON_CENTER_X - 10, MOON_CENTER_Y, MOON_RADIUS + 1, PAPER);
     break;
   case(FIRST_QUARTER):
     // Draw a black rectangle that blocks the left half
@@ -940,7 +981,7 @@ void displayMoonPhase() {
         MOON_CENTER_Y - MOON_RADIUS, 
         MOON_RADIUS,
         MOON_RADIUS * 2 + 1,
-        GxEPD_WHITE);
+        PAPER);
       break;
   case(WAXING_GIBBOUS):
     // Mask out the left side of the moon
@@ -950,7 +991,7 @@ void displayMoonPhase() {
         WAX_GIB_MASK_BITS,
         GIB_MASK_WIDTH,
         GIB_MASK_HEIGHT,
-        GxEPD_WHITE);
+        PAPER);
     break;
   case(WANING_GIBBOUS):
     // Mask out the right side of the moon
@@ -960,11 +1001,11 @@ void displayMoonPhase() {
         WAN_GIB_MASK_BITS,
         GIB_MASK_WIDTH,
         GIB_MASK_HEIGHT,
-        GxEPD_WHITE);
+        PAPER);
     break;
   case(WANING_CRESCENT):
     // Draw a larger black circle to the right
-    display.fillCircle(MOON_CENTER_X + 10, MOON_CENTER_Y, MOON_RADIUS + 1, GxEPD_WHITE);
+    display.fillCircle(MOON_CENTER_X + 10, MOON_CENTER_Y, MOON_RADIUS + 1, PAPER);
     break;
   case(LAST_QUARTER):
     // Draw a black rectangle that blocks the right half
@@ -973,7 +1014,7 @@ void displayMoonPhase() {
         MOON_CENTER_Y - MOON_RADIUS, 
         MOON_RADIUS,
         MOON_RADIUS * 2 + 1,
-        GxEPD_WHITE);
+        PAPER);
     break;
   }
 }
