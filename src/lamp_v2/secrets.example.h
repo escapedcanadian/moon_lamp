@@ -1,9 +1,11 @@
 // Copy this file to secrets.h (same folder) and fill in your values.
 // secrets.h is listed in .gitignore and must never be committed.
 //
-// A USB-flashed build that includes secrets.h saves these into the lamp's
-// settings memory at boot; firmware installed over the air afterwards reads
-// them from there. See settings.h.
+// A USB-flashed build that includes secrets.h copies these into the lamp's
+// settings memory the first time it boots (and again only if you change this
+// file); firmware installed over the air afterwards reads them from there.
+// Everything here can also be changed on the lamp's settings page at start-up.
+// See settings.h.
 #pragma once
 
 #define SECRET_WIFI_SSID     "your-network-name"

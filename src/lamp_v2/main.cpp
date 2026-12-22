@@ -18,6 +18,7 @@
 #include "settings.h"
 #include "ota.h"
 #include "version.h"
+#include "portal.h"
 
 // Display style comes from settings.darkBackground (stored in NVS, see
 // settings.h). INK is text and the lit moon; PAPER is the background.
@@ -58,10 +59,7 @@ GxEPD2_BW<LampPanel, LampPanel::HEIGHT> display(LampPanel(D1,D3,D0,D5));
 // WiFi credentials and the API key are not in the source any more: they are
 // held in NVS and loaded by settingsBegin() - see settings.h.
 
-// Location coordinates
-const float LAT = 33.143;
-const float LON = -117.166;
-const char* ELEV = "900";
+// Location and time zone come from settings (see settings.h).
 
 // Screen offsets
 
@@ -158,7 +156,6 @@ static volatile uint32_t buttonRawChanges = 0;   // raw pin changes, bounce incl
 
 // NTP / time settings
 static const  char* ntpServer = "pool.ntp.org";
-static const  char* gmtOffset = "PST8PDT,M3.2.0,M11.1.0";  // GMT -8 for US PST, DST starts 3/2 and ends 11/1
 
 enum RelativeDay {
   DAY_OTHER,
@@ -166,7 +163,15 @@ enum RelativeDay {
   DAY_TOMORROW
 };
 
-int last_yday = -1;   // day of year, local time
+// Daily refresh bookkeeping (day of year, local time). Each is set only when
+// that part of the refresh SUCCEEDS, so a failure is retried - every
+// DAILY_RETRY_MS - instead of waiting a whole day for the next rollover.
+static int moonDataDay = -1;   // last successful moon data fetch
+static int githubDay   = -1;   // last moon table refresh + update check
+static int lastAttemptDay = -1;         // day of the last attempt
+static bool noDataShown = false;        // "No Data" is on screen now
+static uint32_t lastDailyAttempt = 0;   // millis() of the last attempt
+static const uint32_t DAILY_RETRY_MS = 10UL * 60UL * 1000UL;
 
 
 // Event IDs for different timers
@@ -262,6 +267,15 @@ bool currentMoonColour(uint32_t* rgb, const char** name);
 void refreshFromGitHub();
 void handleEvent(EventType evt);
 void waitServicingEvents(uint32_t ms);
+bool ensureWiFi();
+void dailyRefresh(int today);
+void applyLightSettings();
+void runSettingsPortal();
+bool scheduleWantsOn();
+
+// Last on/off state the schedule asked for. The schedule acts only when this
+// changes, so the button can still override it in between.
+static bool scheduleState = false;
 
 void setup() {
   Serial.begin(115200);
@@ -297,20 +311,25 @@ void setup() {
   // and the whole network bring-up, instead of showing whatever the LEDs
   // happened to latch at power-on.
   initGPIOPins();
+  applyLightSettings();
 
   // Every wait from here to the end of setup() services the button, so the
   // lamp switches on and off even while WiFi is down or retrying.
-  waitServicingEvents(5000);  /// Time to attach a monitor
+
+  // Settings page: open until nobody has been connected for 60 s, or until
+  // the settings are saved. (This also gives time to attach a serial monitor.)
+  runSettingsPortal();
 
   Serial.println("Begining initialization ....");
 
-  // These time settings only need to be done once
-  setenv("TZ", gmtOffset, 1);
+  setenv("TZ", settings.timeZone, 1);
   tzset();
 
+  // If the lamp cannot get going - usually the WiFi network or password is
+  // wrong - offer the settings page again rather than just waiting.
   while (!initializeAll()) {
-      Serial.println("Setup incomplete, retrying in 60s...");
-      waitServicingEvents(60 * 1000); // wait a minute before trying again
+      Serial.println("Setup incomplete: settings page again, then retry");
+      runSettingsPortal();
   }
 
   // Latest moon table, then any firmware update (which restarts the lamp if it
@@ -322,21 +341,89 @@ void setup() {
   updateTimeDisplay();
   display.hibernate();
 
-  // initializeAll() has just fetched today's data. Record the date so the first
-  // minute tick does not mistake "no date yet" for a rollover and fetch again.
+  // initializeAll() has just tried today's fetch and refreshFromGitHub() the
+  // table. Record what succeeded; anything that failed is retried by the
+  // minute tick.
   {
     time_t now = time(nullptr);
     struct tm tm_now;
     localtime_r(&now, &tm_now);
-    last_yday = tm_now.tm_yday;
+    githubDay = tm_now.tm_yday;
+    if (MS.fresh) moonDataDay = tm_now.tm_yday;
+    else noDataShown = true;   // the start-up screen already says so
+    lastAttemptDay = tm_now.tm_yday;
+    lastDailyAttempt = millis();
   }
 
   // Hand the ring the phase we just fetched. If the button was pressed during
   // start-up the lamp is already on, and this is when the phase appears.
   moonDataReady = true;
+  if (settings.scheduleEnabled) {
+    scheduleState = scheduleWantsOn();
+    lamp_on = scheduleState;
+    Serial.printf("Schedule: lights %s now\n", lamp_on ? "on" : "off");
+  }
   setChamberLamps();
 
   Serial.println("Initialization complete.");
+}
+
+// Brightness settings -> LED driver. Bank 4 and 5 are the crescent tops.
+void applyLightSettings() {
+  moonLedsSetMaster(settings.brightness / 100.0f);
+  moonLedsSetBankTrim(4, settings.topsBrightness / 100.0f);
+  moonLedsSetBankTrim(5, settings.topsBrightness / 100.0f);
+}
+
+// True if the current local time is inside the schedule's on period. The
+// period may run past midnight (e.g. on 18:00, off 01:00).
+bool scheduleWantsOn() {
+  time_t now = time(nullptr);
+  struct tm t;
+  localtime_r(&now, &t);
+  const uint16_t m = t.tm_hour * 60 + t.tm_min;
+  const uint16_t on = settings.scheduleStart, off = settings.scheduleEnd;
+  return on < off ? (m >= on && m < off) : (m >= on || m < off);
+}
+
+// Show the settings network on the display and serve the settings page.
+void runSettingsPortal() {
+  initDisplay();
+  PortalInfo info;
+  portalStart(info);
+
+  char line[40];
+  display.setFullWindow();
+  display.firstPage();
+  do {
+    display.fillScreen(PAPER);
+    display.setTextColor(INK);
+    display.setFont(primaryFont);
+    int16_t y = primaryFontBaseline;
+    display.setCursor(0, y);           display.print("Lamp settings:");
+    y += 19;
+    snprintf(line, sizeof(line), "WiFi %s", info.ssid);
+    display.setCursor(0, y);           display.print(line);
+    y += 17;
+    snprintf(line, sizeof(line), "Password %s", info.password);
+    display.setCursor(0, y);           display.print(line);
+    y += 17;
+    display.setCursor(0, y);           display.print("Then open");
+    y += 17;
+    display.setCursor(0, y);           display.print("http://192.168.4.1");
+    y += 19;
+    display.setCursor(0, y);           display.print("Unused: starts in 60s");
+  } while (display.nextPage());
+
+  const bool saved = portalRun(60UL * 1000UL, waitServicingEvents);
+  portalStop();
+
+  if (saved) {
+    applyLightSettings();
+    setenv("TZ", settings.timeZone, 1);
+    tzset();
+    if (moonDataReady) setChamberLamps();
+  }
 }
 
 void loop()
@@ -388,19 +475,25 @@ void handleEvent(EventType evt) {
             struct tm tm_now;
             localtime_r(&now, &tm_now);
 
-            if (tm_now.tm_yday != last_yday) {
-                // Date changed (or first run)
-                last_yday = tm_now.tm_yday;
+            // New day, or an earlier attempt today failed: refresh, but no
+            // more often than every DAILY_RETRY_MS while it keeps failing.
+            const bool due = tm_now.tm_yday != moonDataDay ||
+                             tm_now.tm_yday != githubDay;
+            if (due && (tm_now.tm_yday != lastAttemptDay ||
+                        millis() - lastDailyAttempt >= DAILY_RETRY_MS)) {
+                dailyRefresh(tm_now.tm_yday);
+            }
 
-                Serial.println("Date rollover detected: refreshing daily data");
-                updateNTPTime();
-                refreshFromGitHub();
-                fetchMoonstruckData(MS);
-                updateDataDisplay();
-                // The phase may have changed, so the ring has to follow it.
-                // Previously only the button ever touched the LEDs, so they
-                // kept showing whatever phase was current when it was pressed.
-                setChamberLamps();
+            // LED schedule: act when the wanted state changes, so a press of
+            // the button in between is left alone until the next on/off time.
+            if (settings.scheduleEnabled) {
+                const bool want = scheduleWantsOn();
+                if (want != scheduleState) {
+                    scheduleState = want;
+                    lamp_on = want;
+                    Serial.printf("Schedule: lights %s\n", want ? "on" : "off");
+                    setChamberLamps();
+                }
             }
             updateTimeDisplay();
             break;
@@ -457,6 +550,7 @@ bool initializeAll() {
 
 bool initWiFi() {
   // Connect to WiFi
+  WiFi.setAutoReconnect(true);
   WiFi.begin(settings.wifiSsid, settings.wifiPassword);
   int attempts = 0;
   while (WiFi.status() != WL_CONNECTED && attempts < 40) {
@@ -482,9 +576,66 @@ bool initWiFi() {
 }
 
 
+// Reconnect if the WiFi has dropped. The ESP32's own automatic reconnect gives
+// up after some kinds of disconnection (a router restart, for one), which
+// left the lamp offline for good: the clock kept running from its own timer,
+// but every daily fetch failed.
+bool ensureWiFi() {
+  if (WiFi.status() == WL_CONNECTED) return true;
+  Serial.printf("WiFi: not connected (status %d), reconnecting\n",
+                (int)WiFi.status());
+  WiFi.disconnect();
+  WiFi.begin(settings.wifiSsid, settings.wifiPassword);
+  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; ++i) {
+    waitServicingEvents(500);
+  }
+  const bool ok = WiFi.status() == WL_CONNECTED;
+  Serial.println(ok ? "WiFi: reconnected" : "WiFi: still not connected");
+  return ok;
+}
+
+// Today's moon data could not be fetched: show "No Data" rather than leave
+// yesterday's on screen. Redrawn only on the change, not on every retry.
+static void showNoData() {
+  MS.fresh = false;
+  if (noDataShown) return;
+  noDataShown = true;
+  updateDataDisplay();
+}
+
+// The daily refresh: time, moon table and firmware check, then the moon data.
+// Each part records its success, so only what failed is tried again.
+void dailyRefresh(int today) {
+  lastDailyAttempt = millis();
+  lastAttemptDay = today;
+  Serial.println("Daily refresh");
+  if (!ensureWiFi()) {
+    Serial.println("Daily refresh: no network, will retry in 10 minutes");
+    if (moonDataDay != today) showNoData();
+    return;
+  }
+  updateNTPTime();
+  if (githubDay != today) {
+    refreshFromGitHub();
+    githubDay = today;   // both parts cope with failure and run again tomorrow
+  }
+  if (moonDataDay != today) {
+    if (fetchMoonstruckData(MS)) {
+      moonDataDay = today;
+      noDataShown = false;
+      updateDataDisplay();
+      // The phase may have changed, so the ring has to follow it.
+      setChamberLamps();
+    } else {
+      showNoData();
+      Serial.println("Daily refresh: moon data failed, will retry in 10 minutes");
+    }
+  }
+}
+
 bool updateNTPTime() {
   // initialize time via NTP
-  configTzTime(gmtOffset, ntpServer);
+  configTzTime(settings.timeZone, ntpServer);
   // Wait for time to be set (short loop)
   struct tm timeinfo;
   int trials = 0;
@@ -656,7 +807,11 @@ bool currentMoonColour(uint32_t* rgb, const char** name) {
 // release. An installed update restarts the lamp and does not return.
 void refreshFromGitHub() {
   moonTableRefresh();
-  otaCheckAndUpdate();
+  if (settings.autoUpdate) {
+    otaCheckAndUpdate();
+  } else {
+    Serial.println("Firmware updates are switched off in settings");
+  }
 }
 
 void showError(const String& msg) {
@@ -1024,16 +1179,17 @@ bool fetchMoonstruckData(Moonstruck& ms) {
   Serial.println("Fetching Moonstruck data ...");
   char request[150];
   snprintf(request, sizeof(request),
-          "%s?apiKey=%s&lat=%f&long=%f&elevation=%s",
+          "%s?apiKey=%s&lat=%f&long=%f&elevation=%d",
           MS_BASE_URL,
           settings.ipgeoKey,
-          LAT,
-          LON,
-          ELEV);
+          settings.latitude,
+          settings.longitude,
+          settings.elevation);
 
   // Log the request without the key, so serial logs are safe to share.
-  Serial.printf("%s?apiKey=<hidden>&lat=%f&long=%f&elevation=%s\n",
-                MS_BASE_URL, LAT, LON, ELEV);
+  Serial.printf("%s?apiKey=<hidden>&lat=%f&long=%f&elevation=%d\n",
+                MS_BASE_URL, settings.latitude, settings.longitude,
+                settings.elevation);
 
   HTTPClient http;
   http.setTimeout(5000);  // do NOT leave default
